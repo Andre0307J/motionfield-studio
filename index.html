@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MotionField — AI Cinema & Image-to-Video Studio</title>
+  <meta name="description" content="Turn your images and ideas into cinematic videos with camera controls, film grading, multi-shot Cinema Studio sequencing, and optional AI video model APIs." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d4ff3f'/%3E%3Crect x='5' y='8' width='15' height='16' rx='2.5' fill='none' stroke='%230b0d06' stroke-width='2.4'/%3E%3Cpath d='M20 13l7-4v14l-7-4z' fill='%230b0d06'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="4" width="14" height="16" rx="2.5" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M16 9.5L22 6v12l-6-3.5V9.5Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">MotionField</span>
+        <span class="brand-tag">STUDIO</span>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Studio modes">
+        <button class="mode-tab is-active" data-mode="i2v" role="tab" aria-selected="true" id="tab-i2v">Image to Video</button>
+        <button class="mode-tab" data-mode="t2v" role="tab" aria-selected="false" id="tab-t2v">Text to Video</button>
+        <button class="mode-tab" data-mode="cinema" role="tab" aria-selected="false" id="tab-cinema">Cinema Studio</button>
+        <button class="mode-tab" data-mode="assets" role="tab" aria-selected="false" id="tab-assets">
+          Assets <span class="tab-count" id="assets-count">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btn-api-modal" title="AI Models & API Keys" aria-label="AI Models and API Keys">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span class="api-dot" id="api-status-dot"></span>
+          <span class="btn-label">Models</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Studio Layout -->
+    <main class="workspace" id="studio-view">
+      <!-- Left Inspector Panel -->
+      <aside class="inspector" aria-label="Generation controls">
+        <div class="inspector-scroll">
+          <!-- Model Selector -->
+          <section class="panel-group">
+            <div class="group-header">
+              <label for="model-select" class="group-label">Model</label>
+              <span class="status-tag" id="model-badge">Ready · Local</span>
+            </div>
+            <div class="select-wrap">
+              <select id="model-select" class="control-select">
+                <option value="instant">MotionField Engine (Instant Video)</option>
+                <option value="veo-3">Veo 3.1 (Gemini API Key)</option>
+                <option value="kling-4">Kling 4.0 (fal.ai API Key)</option>
+                <option value="seedance-2">Seedance 2.5 (fal.ai API Key)</option>
+                <option value="wan-3">Wan 3.0 (fal.ai API Key)</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Image Input (Image-to-Video) -->
+          <section class="panel-group" id="section-frames">
+            <div class="group-header">
+              <span class="group-label">Frames</span>
+              <span class="group-hint">Start + optional End morph</span>
+            </div>
+            <div class="frames-grid">
+              <div class="frame-slot" id="start-slot" role="button" tabindex="0" aria-label="Upload start frame">
+                <input type="file" id="start-file-input" accept="image/*" hidden />
+                <img id="start-preview-img" alt="Start frame" />
+                <div class="slot-overlay">
+                  <span class="slot-title">Start</span>
+                  <span class="slot-sub">Replace</span>
+                </div>
+                <div class="slot-empty" id="start-empty">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span>Upload Image</span>
+                </div>
+              </div>
+
+              <div class="frame-slot" id="end-slot" role="button" tabindex="0" aria-label="Upload end frame">
+                <input type="file" id="end-file-input" accept="image/*" hidden />
+                <img id="end-preview-img" alt="End frame" hidden />
+                <button class="slot-clear" id="clear-end-btn" type="button" title="Remove end frame" hidden>&times;</button>
+                <div class="slot-overlay" id="end-overlay" hidden>
+                  <span class="slot-title">End</span>
+                  <span class="slot-sub">Morph Target</span>
+                </div>
+                <div class="slot-empty" id="end-empty">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                  <span>End Frame</span>
+                  <span class="slot-opt">Optional</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Starter Stills -->
+            <div class="starter-row" id="starter-row">
+              <button class="starter-thumb is-active" data-starter="tokyo" title="Tokyo Rain Alley">
+                <img src="assets/tokyo.jpg" alt="Tokyo Rain Alley" />
+              </button>
+              <button class="starter-thumb" data-starter="canyon" title="Canyon Highway">
+                <img src="assets/canyon.jpg" alt="Canyon Highway" />
+              </button>
+              <button class="starter-thumb" data-starter="perfume" title="Luxury Product">
+                <img src="assets/perfume.jpg" alt="Luxury Product" />
+              </button>
+              <button class="starter-thumb" data-starter="lagos" title="Lagos Editorial">
+                <img src="assets/lagos.jpg" alt="Lagos Editorial" />
+              </button>
+            </div>
+          </section>
+
+          <!-- Prompt / Idea -->
+          <section class="panel-group">
+            <div class="group-header">
+              <label for="prompt-input" class="group-label">Idea &amp; Motion Prompt</label>
+              <button class="text-btn" id="btn-enhance" type="button">Enhance</button>
+            </div>
+            <textarea id="prompt-input" class="control-textarea" rows="3" placeholder="Describe the scene, subject motion, and camera vibe... (e.g. Slow dolly push-in through warm rain haze, subtle lantern shimmer, 35mm film feel)"></textarea>
+            <div class="chip-row" id="style-chips" aria-label="Style presets">
+              <button class="chip is-active" data-style="cinematic">35mm Cinema</button>
+              <button class="chip" data-style="commercial">Product Ad</button>
+              <button class="chip" data-style="editorial">Editorial</button>
+              <button class="chip" data-style="noir">Noir</button>
+              <button class="chip" data-style="dreamy">Dreamy</button>
+              <button class="chip" data-style="anime">Stylized</button>
+            </div>
+          </section>
+
+          <!-- Text Overlay (especially useful for Text-to-Video & Ads) -->
+          <section class="panel-group">
+            <div class="group-header">
+              <label for="overlay-text" class="group-label">On-Screen Title</label>
+              <select id="overlay-pos" class="mini-select" aria-label="Title position">
+                <option value="none">None</option>
+                <option value="lower">Lower Third</option>
+                <option value="center">Center</option>
+                <option value="corner">Minimal Tag</option>
+              </select>
+            </div>
+            <input type="text" id="overlay-text" class="control-input" placeholder="Optional headline or ad hook..." maxlength="72" />
+          </section>
+
+          <!-- Camera Motion Controls -->
+          <section class="panel-group">
+            <div class="group-header">
+              <span class="group-label">Camera Rig</span>
+              <span class="group-hint" id="camera-readout">Dolly In</span>
+            </div>
+            <div class="camera-grid" id="camera-grid" role="group" aria-label="Camera motion presets"></div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <span>Motion Intensity</span>
+                <span class="mono" id="intensity-val">1.0×</span>
+              </div>
+              <input type="range" id="intensity-slider" min="0.2" max="2.0" step="0.1" value="1.0" />
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="easing-select" class="field-label">Easing</label>
+                <select id="easing-select" class="control-select compact">
+                  <option value="smooth">Cinema Smooth</option>
+                  <option value="linear">Linear</option>
+                  <option value="easeIn">Accelerate</option>
+                  <option value="punchy">Punchy Ramp</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="look-select" class="field-label">Film Look</label>
+                <select id="look-select" class="control-select compact">
+                  <option value="natural">Natural</option>
+                  <option value="golden">Golden Hour</option>
+                  <option value="teal">Teal &amp; Orange</option>
+                  <option value="neon">Neon Dusk</option>
+                  <option value="vintage">Vintage 35mm</option>
+                  <option value="noir">Noir B&amp;W</option>
+                  <option value="editorial">Warm Editorial</option>
+                  <option value="steel">Cold Steel</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- Atmosphere & Lens FX -->
+          <section class="panel-group">
+            <div class="group-header">
+              <span class="group-label">Atmosphere &amp; Lens</span>
+              <button class="text-btn" id="btn-reset-fx" type="button">Reset</button>
+            </div>
+            <div class="fx-grid" id="fx-grid">
+              <button class="fx-pill is-active" data-fx="letterbox">2.39:1 Bars</button>
+              <button class="fx-pill is-active" data-fx="grain">Film Grain</button>
+              <button class="fx-pill is-active" data-fx="vignette">Vignette</button>
+              <button class="fx-pill" data-fx="flare">Light Leak</button>
+              <button class="fx-pill" data-fx="rain">Rain</button>
+              <button class="fx-pill" data-fx="embers">Dust / Embers</button>
+            </div>
+          </section>
+
+          <!-- Output Format -->
+          <section class="panel-group">
+            <div class="group-header">
+              <span class="group-label">Output</span>
+              <label class="inline-toggle">
+                <input type="checkbox" id="audio-toggle" />
+                <span>Ambient Audio</span>
+              </label>
+            </div>
+            <div class="three-col">
+              <div class="field">
+                <label for="aspect-select" class="field-label">Ratio</label>
+                <select id="aspect-select" class="control-select compact">
+                  <option value="16:9">16:9 Wide</option>
+                  <option value="9:16">9:16 Reel</option>
+                  <option value="1:1">1:1 Square</option>
+                  <option value="4:5">4:5 Social</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="duration-select" class="field-label">Length</label>
+                <select id="duration-select" class="control-select compact">
+                  <option value="3">3 sec</option>
+                  <option value="5" selected>5 sec</option>
+                  <option value="8">8 sec</option>
+                  <option value="12">12 sec</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="res-select" class="field-label">Quality</label>
+                <select id="res-select" class="control-select compact">
+                  <option value="720" selected>720p HD</option>
+                  <option value="1080">1080p FHD</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- Cinema Studio Shot Builder (shown only in Cinema mode) -->
+          <section class="panel-group" id="section-cinema-controls" hidden>
+            <div class="group-header">
+              <span class="group-label">Sequence Transition</span>
+              <button class="text-btn" id="btn-add-shot" type="button">+ Add Shot</button>
+            </div>
+            <select id="transition-select" class="control-select compact">
+              <option value="crossfade">Crossfade Dissolve</option>
+              <option value="black">Dip to Black</option>
+              <option value="whip">Whip Cut</option>
+              <option value="cut">Hard Cut</option>
+            </select>
+            <p class="helper-copy">Configure each shot using the controls above, then click a shot below to edit or reorder it.</p>
+          </section>
+        </div>
+
+        <!-- Sticky Generate Bar -->
+        <div class="inspector-footer">
+          <button class="btn-generate" id="btn-generate" type="button">
+            <span class="btn-gen-text">Generate Video</span>
+            <span class="btn-gen-meta" id="gen-meta">5s · 720p</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Stage / Monitor -->
+      <section class="stage" aria-label="Video preview stage">
+        <div class="stage-header">
+          <div class="stage-status">
+            <span class="live-dot" id="stage-dot"></span>
+            <span id="stage-title">Live Camera Preview</span>
+            <span class="stage-spec mono" id="stage-spec">16:9 · 1280×720 · 30fps</span>
+          </div>
+          <div class="stage-actions">
+            <button class="ghost-btn" id="btn-toggle-preview" type="button">Pause</button>
+            <button class="ghost-btn" id="btn-snapshot" type="button">Snapshot</button>
+            <button class="ghost-btn" id="btn-back-live" type="button" hidden>Edit Frame</button>
+          </div>
+        </div>
+
+        <div class="monitor-wrap">
+          <div class="monitor-frame" id="monitor-frame">
+            <canvas id="preview-canvas"></canvas>
+            <video id="result-video" controls loop playsinline hidden></video>
+
+            <!-- Focal Point Reticle -->
+            <div class="focal-reticle" id="focal-reticle" title="Click anywhere on frame to move camera focal point">
+              <span class="reticle-ring"></span>
+              <span class="reticle-dot"></span>
+            </div>
+
+            <!-- Rendering Progress Overlay -->
+            <div class="render-overlay" id="render-overlay" hidden>
+              <div class="render-card">
+                <div class="render-top">
+                  <span id="render-label">Rendering video...</span>
+                  <span class="mono" id="render-pct">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <p class="render-sub" id="render-sub">Encoding real frames directly in your browser</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Bar (shown when a video is generated) -->
+        <div class="result-bar" id="result-bar" hidden>
+          <div class="result-info">
+            <span class="result-title" id="result-title">Rendered Clip</span>
+            <span class="mono result-meta" id="result-meta">webm · 5.0s</span>
+          </div>
+          <div class="result-btns">
+            <button class="ghost-btn" id="btn-save-asset" type="button">Save to Assets</button>
+            <a class="primary-link" id="btn-download" download="motionfield-video.webm">Download Video</a>
+          </div>
+        </div>
+
+        <!-- Cinema Studio Shot Timeline -->
+        <div class="timeline-strip" id="timeline-strip" hidden>
+          <div class="timeline-head">
+            <span class="group-label">Shot Timeline</span>
+            <span class="mono stage-spec" id="timeline-duration">0s total</span>
+          </div>
+          <div class="shots-row" id="shots-row"></div>
+        </div>
+
+        <!-- Quick Hint Footer -->
+        <div class="stage-hint" id="stage-hint">
+          Tap anywhere on the frame to aim the camera focal point. Export produces a real playable video file.
+        </div>
+      </section>
+    </main>
+
+    <!-- Assets Gallery View -->
+    <main class="assets-view" id="assets-view" hidden>
+      <div class="assets-header">
+        <div>
+          <h1>Generated Assets</h1>
+          <p class="helper-copy">Clips rendered in this browser session stay ready to replay, inspect, or download.</p>
+        </div>
+        <button class="ghost-btn" id="btn-back-studio" type="button">Back to Studio</button>
+      </div>
+      <div class="assets-grid" id="assets-grid"></div>
+      <div class="assets-empty" id="assets-empty">
+        <p>No videos generated yet.</p>
+        <button class="btn-generate compact" id="btn-empty-start" type="button">Create Your First Video</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- API / Models Modal -->
+  <div class="modal-backdrop" id="api-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="api-modal-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="api-modal-title">Models &amp; Video APIs</h2>
+          <p class="helper-copy">Instant local rendering works with zero keys. Connect APIs to unlock full neural video models.</p>
+        </div>
+        <button class="icon-only-btn" id="btn-close-modal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="provider-row">
+          <div class="provider-info">
+            <span class="provider-name">MotionField Engine</span>
+            <span class="provider-desc">Built-in canvas camera physics, morph transitions, color grading &amp; real WebM/MP4 export.</span>
+          </div>
+          <span class="status-tag">Active</span>
+        </div>
+
+        <div class="field">
+          <label for="key-gemini" class="field-label">Google Gemini API Key (Veo 3.1)</label>
+          <input type="password" id="key-gemini" class="control-input mono" placeholder="AIza..." autocomplete="off" />
+          <span class="helper-copy">Stored in memory for this tab only, sent to your local server proxy (`server.mjs`).</span>
+        </div>
+
+        <div class="field">
+          <label for="key-fal" class="field-label">fal.ai API Key (Kling 4.0, Seedance 2.5, Wan 3.0)</label>
+          <input type="password" id="key-fal" class="control-input mono" placeholder="fal_..." autocomplete="off" />
+          <span class="helper-copy">You can also pass `FAL_KEY=... GEMINI_API_KEY=... node server.mjs`.</span>
+        </div>
+
+        <div class="modal-actions">
+          <span class="helper-copy" id="server-status-text">Checking server proxy...</span>
+          <button class="btn-generate compact" id="btn-save-keys" type="button">Apply Keys</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
