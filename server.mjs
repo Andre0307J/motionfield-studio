@@ -5,6 +5,34 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function loadEnvFile(envPath) {
+  if (!fs.existsSync(envPath)) return false;
+  const content = fs.readFileSync(envPath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const cleaned = line.startsWith('export ') ? line.slice(7).trim() : line;
+    const eqIdx = cleaned.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = cleaned.slice(0, eqIdx).trim();
+    if (!key || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+    let value = cleaned.slice(eqIdx + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (value && process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+  return true;
+}
+
+const loadedEnvFile = loadEnvFile(path.join(__dirname, '.env'));
 const PORT = Number(process.env.PORT || 4173);
 
 const MIME = {
@@ -246,13 +274,15 @@ const server = http.createServer(async (req, res) => {
     }
 
     const safeRel = path.normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-    if (safeRel.startsWith('..') || safeRel.includes('\0')) {
+    const segments = safeRel.split(path.sep).filter(Boolean);
+    const hasDotSegment = segments.some((seg) => seg.startsWith('.'));
+    if (safeRel.startsWith('..') || safeRel.includes('\0') || hasDotSegment) {
       res.writeHead(403);
       return res.end('Forbidden');
     }
 
     const filePath = path.join(__dirname, safeRel);
-    if (!filePath.startsWith(__dirname) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    if (!filePath.startsWith(__dirname + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       res.writeHead(404);
       return res.end('Not Found');
     }
@@ -266,5 +296,18 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
+  const configured = [
+    process.env.GEMINI_API_KEY ? 'Gemini (Veo)' : null,
+    process.env.FAL_KEY ? 'fal.ai' : null,
+  ].filter(Boolean);
   console.log(`MotionField Studio running at http://localhost:${PORT}`);
+  if (loadedEnvFile) {
+    console.log(
+      configured.length
+        ? `Loaded .env — cloud providers ready: ${configured.join(', ')}`
+        : 'Loaded .env — no API keys set yet (running local instant engine)'
+    );
+  } else if (configured.length) {
+    console.log(`Cloud providers ready from environment: ${configured.join(', ')}`);
+  }
 });

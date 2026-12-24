@@ -12,16 +12,19 @@ A Higgsfield-inspired AI Cinema & Image-to-Video Studio for turning images and i
 ## Running on Your PC
 
 ```bash
-cd motionfield
+git clone https://github.com/Andre0307J/motionfield-studio.git
+cd motionfield-studio
 node server.mjs
 ```
 
 Then open `http://localhost:4173` in your browser.
 
-To pre-configure external AI video API keys on the server:
+### Optional: Enable Cloud AI Video Models (`.env`)
 
-```bash
-FAL_KEY="your_fal_key" GEMINI_API_KEY="your_gemini_key" node server.mjs
-```
+1. Open `.env.example` and paste your `GEMINI_API_KEY` (for **Veo**) and/or `FAL_KEY` (for **Kling**, **Seedance**, **Wan**).
+2. Rename `.env.example` to `.env` (or copy it: `cp .env.example .env`).
+3. Start the server normally with `node server.mjs` — it automatically checks for `.env` and loads any configured keys on startup.
 
-Or click **Models** inside the app to supply keys for the current browser session.
+You can also click **Models** inside the app to supply keys for the current browser session without creating a `.env` file.
+
+> `.env` is excluded by `.gitignore` and blocked from being served over HTTP, so your API keys stay private.
